@@ -1025,6 +1025,13 @@ public:
 		_notificationsVolume = value;
 	}
 
+	[[nodiscard]] TimeId defaultScheduleTime() const {
+		return _defaultScheduleTime;
+	}
+	void setDefaultScheduleTime(TimeId value) {
+		_defaultScheduleTime = value;
+	}
+
 	template <typename Type, typename Other>
 	void writePref(std::string_view key, Other &&value) {
 		writePrefImpl<Type>(key, std::forward<Other>(value));
@@ -1201,6 +1208,8 @@ private:
 		= Dialogs::Ui::QuickDialogAction::Disabled;
 
 	ushort _notificationsVolume = 100;
+
+	TimeId _defaultScheduleTime = 600; // 10 minutes in seconds
 
 	QByteArray _photoEditorBrush;
 
