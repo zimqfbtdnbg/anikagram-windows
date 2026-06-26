@@ -271,6 +271,7 @@ QByteArray Settings::serialize() const {
 			+ Serialize::bytearraySize(value);
 	}
 	size += sizeof(qint32); // _audioPlaybackSpeed
+	size += sizeof(qint32); // _defaultScheduleTime
 
 	auto result = QByteArray();
 	result.reserve(size);
@@ -445,6 +446,7 @@ QByteArray Settings::serialize() const {
 			stream << key << value;
 		}
 		stream << qint32(SerializePlaybackSpeed(_audioPlaybackSpeed.current()));
+		stream << qint32(_defaultScheduleTime);
 	}
 
 	Ensures(result.size() == size);
@@ -957,6 +959,13 @@ void Settings::addFromSerialized(const QByteArray &serialized) {
 		stream >> speed;
 		if (stream.status() == QDataStream::Ok) {
 			audioPlaybackSpeed = speed;
+		}
+	}
+	if (!stream.atEnd()) {
+		auto defaultScheduleTime = qint32();
+		stream >> defaultScheduleTime;
+		if (stream.status() == QDataStream::Ok) {
+			_defaultScheduleTime = defaultScheduleTime;
 		}
 	}
 	if (stream.status() != QDataStream::Ok) {
