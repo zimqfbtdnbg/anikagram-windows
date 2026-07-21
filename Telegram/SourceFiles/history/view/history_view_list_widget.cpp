@@ -2551,7 +2551,8 @@ void ListWidget::showFinished() {
 void ListWidget::checkActivation() {
 	if (_resizePending
 		|| _visibleTop >= _visibleBottom
-		|| !markingMessagesRead()) {
+		|| !markingMessagesRead()
+		|| Ui::ScreenReaderModeActive()) {
 		return;
 	}
 	for (const auto &view : ranges::views::reverse(_items)) {
@@ -2593,7 +2594,9 @@ void ListWidget::paintEvent(QPaintEvent *e) {
 		if (metricsStale) {
 			_readMetricsTracker->endBatch();
 		}
-		if (markingAsViewed && readTill) {
+		if (markingAsViewed
+			&& readTill
+			&& !Ui::ScreenReaderModeActive()) {
 			_delegate->listMarkReadTill(readTill);
 		}
 		if (!readContents.empty() && markingContentsRead()) {
@@ -5699,8 +5702,8 @@ void ListWidget::focusInEvent(QFocusEvent *e) {
 			return;
 		}
 		const auto barIndex = accessibilityUnreadBarIndex();
-		const auto index = (barIndex >= 0 && barIndex + 1 < count)
-			? (barIndex + 1)
+		const auto index = (barIndex >= 0)
+			? barIndex
 			: accessibilityNewestIndex(count);
 		const auto elements = accessibleElements();
 		const auto item = accessibilityItemAtIndex(
@@ -5708,6 +5711,7 @@ void ListWidget::focusInEvent(QFocusEvent *e) {
 			elements,
 			barIndex);
 		setAccessibilityFocusedItem(index, item);
+		accessibilityMarkFocusedRead(item);
 	});
 }
 
@@ -5793,6 +5797,25 @@ void ListWidget::pruneAccessibilityIdentities() {
 		} else {
 			++i;
 		}
+	}
+}
+
+void ListWidget::accessibilityMarkFocusedRead(HistoryItem *item) {
+	// For automatic focus placement only (the default pick when the
+	// list takes focus): the app choosing a row itself must not move
+	// the read mark past messages the user never heard, so it marks
+	// only when the picked row is the first unread message (the bar
+	// element). Deliberate navigation - arrows, PageUp/Down, UIA
+	// focus - marks everything up to the focused row at its call
+	// sites instead, mirroring how scrolling marks everything shown
+	// for sighted users.
+	if (!item
+		|| !Ui::ScreenReaderModeActive()
+		|| !markingMessagesRead()) {
+		return;
+	}
+	if (_bar.element && _bar.element->data() == item) {
+		_delegate->listMarkReadTill(item);
 	}
 }
 

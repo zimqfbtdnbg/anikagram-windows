@@ -325,6 +325,7 @@ private:
 	void checkAnnounceFirstMessages();
 	void announceAccessibilityFocusedChild();
 	void applyAccessibilityFocus(int index, bool announceAlways);
+	void accessibilityMarkFocusedRead(HistoryItem *item);
 	[[nodiscard]] auto computeActiveColumns(int row) const
 		-> const std::vector<HistoryView::MessageSubItem> &;
 
