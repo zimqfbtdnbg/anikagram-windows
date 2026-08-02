@@ -1494,7 +1494,9 @@ void HistoryInner::paintEvent(QPaintEvent *e) {
 				_controller->emojiInteractions().startAutoplay(view);
 			}
 		}
-		if (readTill && _widget->markingMessagesRead()) {
+		if (readTill
+			&& _widget->markingMessagesRead()
+			&& !Ui::ScreenReaderModeActive()) {
 			session().data().histories().readInboxTill(readTill);
 		}
 		if (markingAsViewed && !readContents.empty()) {
@@ -4375,6 +4377,9 @@ void HistoryInner::checkActivation() {
 		// Side-effect: Also clears all notifications from forum topics.
 		Core::App().notifications().clearFromHistory(_history);
 	}
+	if (Ui::ScreenReaderModeActive()) {
+		return;
+	}
 	if (_curHistory != _history || _history->isEmpty()) {
 		return;
 	}
@@ -6782,15 +6787,14 @@ void HistoryInner::announceAccessibilityFocusedChild() {
 		return;
 	}
 	const auto barIndex = accessibilityUnreadBarIndex();
-	const auto index = (barIndex >= 0 && barIndex + 1 < count)
-		? (barIndex + 1)
-		: (count - 1);
+	const auto index = (barIndex >= 0) ? barIndex : (count - 1);
 	const auto elements = accessibleElements();
 	const auto item = accessibilityItemAtIndex(
 		index,
 		elements,
 		barIndex);
 	setAccessibilityFocusedItem(index, item);
+	accessibilityMarkFocusedRead(item);
 }
 
 void HistoryInner::focusInEvent(QFocusEvent *e) {
@@ -6863,6 +6867,29 @@ int HistoryInner::accessibilityChildIndexByIdentity(
 		}
 	}
 	return -1;
+}
+
+void HistoryInner::accessibilityMarkFocusedRead(HistoryItem *item) {
+	// For automatic focus placement only (the default pick when the
+	// list takes focus): the app choosing a row itself must not move
+	// the read mark past messages the user never heard, so it marks
+	// only when the picked row is the first unread message (e.g. the
+	// newest-row fallback after a same-peer reopen destroyed the bar
+	// marks nothing). Deliberate navigation - arrows, PageUp/Down,
+	// UIA focus - marks everything up to the focused row at its call
+	// sites instead, mirroring how scrolling marks everything shown
+	// for sighted users.
+	if (!item
+		|| !Ui::ScreenReaderModeActive()
+		|| !_widget->markingMessagesRead()) {
+		return;
+	}
+	const auto history = item->history();
+	history->calculateFirstUnreadMessage();
+	const auto first = history->firstUnreadMessage();
+	if (first && first->data() == item) {
+		session().data().histories().readInboxTill(item);
+	}
 }
 
 void HistoryInner::applyAccessibilityFocus(
