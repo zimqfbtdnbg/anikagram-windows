@@ -56,11 +56,33 @@ public:
 	[[nodiscard]] int sectionsCount() const;
 	[[nodiscard]] int lookupSectionLeft(int index) const;
 
+	// Accessibility: a horizontal single-select list of painted sections.
+	QAccessibleInterface *accessibilityCreate() override;
+	QAccessible::Role accessibilityRole() override;
+	Qt::FocusPolicy accessibilityFocusPolicy() override;
+	std::optional<Qt::Orientation> accessibilityOrientation() const override;
+	QAccessible::Role accessibilityChildRole() const override;
+	QAccessible::State accessibilityChildState(int index) const override;
+	int accessibilityChildCount() const override;
+	QString accessibilityChildName(int index) const override;
+	QRect accessibilityChildRect(int index) const override;
+	bool accessibilityChildSupportsActions(int index) const override;
+	quintptr accessibilityChildIdentity(int index) const override;
+	int accessibilityChildIndexByIdentity(quintptr identity) const override;
+	void accessibilityChildSetFocus(quintptr identity) override;
+	void accessibilityChildActivate(quintptr identity) override;
+
 protected:
 	void timerEvent(QTimerEvent *e) override;
 	void mousePressEvent(QMouseEvent *e) override;
 	void mouseMoveEvent(QMouseEvent *e) override;
 	void mouseReleaseEvent(QMouseEvent *e) override;
+	void keyPressEvent(QKeyEvent *e) override;
+	void focusInEvent(QFocusEvent *e) override;
+
+	// Activation coming from accessibility (keyboard or a screen reader
+	// action); subclasses can intercept it (e.g. locked premium folders).
+	virtual void activateSectionByAccessibility(int index);
 
 	int resizeGetHeight(int newWidth) override = 0;
 
@@ -108,12 +130,19 @@ protected:
 	[[nodiscard]] bool paused() const;
 
 private:
+	enum class Announce {
+		No,
+		OnChange,
+		Always,
+	};
+
 	void activateCallback();
 	virtual const style::TextStyle &getLabelStyle() const = 0;
 	virtual int getAnimationDuration() const = 0;
 
 	int getIndexFromPosition(QPoint pos);
 	void setSelectedSection(int index);
+	void setAccessibilitySelected(int index, Announce announce);
 
 	std::vector<Section> _sections;
 	Fn<bool()> _paused;
@@ -125,6 +154,7 @@ private:
 
 	int _pressed = -1;
 	int _selected = 0;
+	int _accessibilitySelected = -1;
 	Ui::Animations::Simple _a_left;
 	Ui::Animations::Simple _a_width;
 
