@@ -110,6 +110,10 @@ void DiscreteSlider::setAdditionalContentWidthToSection(int index, int w) {
 	}
 }
 
+rpl::producer<int> DiscreteSlider::accessibilitySectionBrowsed() const {
+	return _accessibilitySectionBrowsed.events();
+}
+
 int DiscreteSlider::sectionsCount() const {
 	return int(_sections.size());
 }
@@ -353,6 +357,9 @@ void DiscreteSlider::setAccessibilitySelected(int index, Announce announce) {
 	}
 	const auto changed = (_accessibilitySelected != index);
 	_accessibilitySelected = index;
+	if (changed && index >= 0) {
+		_accessibilitySectionBrowsed.fire_copy(index);
+	}
 	const auto shouldAnnounce = (announce == Announce::Always)
 		|| (announce == Announce::OnChange && changed);
 	if (shouldAnnounce && index >= 0) {

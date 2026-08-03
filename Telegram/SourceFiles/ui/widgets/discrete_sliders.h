@@ -53,6 +53,10 @@ public:
 		return _sectionActivated.events();
 	}
 
+	// Fired when the screen reader browse position moves to a section, so
+	// owners of a scrollable slider can bring that section into view.
+	[[nodiscard]] rpl::producer<int> accessibilitySectionBrowsed() const;
+
 	[[nodiscard]] int sectionsCount() const;
 	[[nodiscard]] int lookupSectionLeft(int index) const;
 
@@ -151,6 +155,7 @@ private:
 	bool _snapToLabel = false;
 
 	rpl::event_stream<int> _sectionActivated;
+	rpl::event_stream<int> _accessibilitySectionBrowsed;
 
 	int _pressed = -1;
 	int _selected = 0;
