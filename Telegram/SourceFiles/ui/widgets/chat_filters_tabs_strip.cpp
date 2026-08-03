@@ -230,6 +230,7 @@ not_null<Ui::RpWidget*> AddChatFiltersTabsStrip(
 			trackActiveFilterAndUnreadAndReorder
 				? st::dialogsSearchTabs
 				: st::chatsFiltersTabs));
+	slider->setAccessibleName(tr::lng_filters_title(tr::now));
 	const auto state = wrap->lifetime().make_state<State>();
 	const auto reassignUnreadValue = [=] {
 		state->reorderLifetime.destroy();
@@ -363,6 +364,14 @@ not_null<Ui::RpWidget*> AddChatFiltersTabsStrip(
 				st::defaultTabsSlider.duration);
 		}
 	};
+
+	slider->accessibilitySectionBrowsed(
+	) | rpl::on_next([=](int index) {
+		// Browsing with a screen reader moves between sections without
+		// activating them, so nothing else scrolls the strip; keep the
+		// browsed section visible.
+		scrollToIndex(index, anim::type::normal);
+	}, slider->lifetime());
 
 	const auto applyFilter = [=](const Data::ChatFilter &filter) {
 		if (slider->reordering()) {
